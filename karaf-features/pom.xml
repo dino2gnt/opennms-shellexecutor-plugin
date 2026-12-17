@@ -37,6 +37,19 @@
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>build-helper-maven-plugin</artifactId>
                 <executions>
+                    <!-- Sets opennms.api.majorVersion and opennms.api.nextMajorVersion for the feature
+                         version range in features.xml, so that each release of the targeted major resolves. -->
+                    <execution>
+                        <id>parse-api-version</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>parse-version</goal>
+                        </goals>
+                        <configuration>
+                            <versionString>${opennms.api.version}</versionString>
+                            <propertyPrefix>opennms.api</propertyPrefix>
+                        </configuration>
+                    </execution>
                     <execution>
                         <id>attach-artifacts</id>
                         <phase>package</phase>
@@ -70,7 +83,7 @@
                             <goal>verify</goal>
                         </goals>
                         <configuration>
-                            <javase>11</javase>
+                            <javase>${java.version}</javase>
                             <descriptors>
                                 <descriptor>mvn:org.apache.karaf.features/framework/${karaf.version}/xml/features</descriptor>
                                 <descriptor>mvn:org.apache.karaf.features/standard/${karaf.version}/xml/features</descriptor>

@@ -24,7 +24,9 @@
                         </goals>
                         <configuration>
                             <featuresFile>mvn:org.opennms.plugins/shellexecutor-karaf-features/${project.version}/xml</featuresFile>
-                            <finalName>opennms-shellexecutor-plugin</finalName>
+                            <!-- Include the targeted API version so kars built for different opennms.api.version
+                                 values (e.g. -Dopennms.api.version=1.6.1) don't overwrite each other. -->
+                            <finalName>opennms-shellexecutor-plugin-opa-v${opennms.api.version}</finalName>
                             <ignoreDependencyFlag>true</ignoreDependencyFlag>
                             <archive>
                               <manifestEntries>

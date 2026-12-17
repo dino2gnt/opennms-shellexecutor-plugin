@@ -4,7 +4,7 @@
     <feature name="opennms-plugins-shellexecutor" description="OpenNMS :: Plugins :: ShellExecutor" version="${project.version}">
         <feature dependency="true">aries-blueprint</feature>
         <feature dependency="true">shell</feature>
-        <feature version="${opennms.api.version}" dependency="true">opennms-integration-api</feature>
+        <feature version="[${opennms.api.majorVersion}.0.0,${opennms.api.nextMajorVersion}.0.0)" dependency="true">opennms-integration-api</feature>
         <feature version="${guava.version}" dependency="true">guava</feature>
         <feature version="${jackson.version}" dependency="true">jackson</feature>
         <bundle dependency="true">mvn:org.apache.commons/commons-jexl3/${jexl.version}</bundle>
@@ -22,7 +22,7 @@
 
     <feature name="jackson" description="jackson" version="${jackson.version}">
         <bundle dependency="true">mvn:com.fasterxml.jackson.core/jackson-databind/${jackson.version}</bundle>
-        <bundle dependency="true">mvn:com.fasterxml.jackson.core/jackson-annotations/${jackson.version}</bundle>
+        <bundle dependency="true">mvn:com.fasterxml.jackson.core/jackson-annotations/${jackson-annotations.version}</bundle>
         <bundle dependency="true">mvn:com.fasterxml.jackson.core/jackson-core/${jackson.version}</bundle>
     </feature>
 </features>

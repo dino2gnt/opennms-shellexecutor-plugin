@@ -4,18 +4,23 @@
 
 This plugin allows you to execute external binaries, scripts, or commands in response to alarm triggers.  Alarm data is added as environment variables to environment under which the target command is run, which can be read by your custom command.
 
-This plugin is compatible with OpenNMS Horizon 33.1.4 or higher.
+This plugin is compatible with OpenNMS Horizon 33.1.4 or higher. Each release has one `.kar` file for each supported major version of the OpenNMS Integration API (OIA). Use the file that agrees with your Horizon version:
+
+| Horizon | OIA | File |
+|---|---|---|
+| 33.1.4 to 34 | 1.x | `opennms-shellexecutor-plugin-opa-v1.6.1.kar` |
+| 35 or higher | 2.x | `opennms-shellexecutor-plugin-opa-v2.0.1.kar` |
 
 ## Usage
 
 #### Copy the plugin's .kar file into your OpenNMS deploy directory i.e.:
 ```
-sudo cp opennms-shellexecutor-plugin.kar /opt/opennms/deploy/
+sudo cp opennms-shellexecutor-plugin-opa-v2.0.1.kar /opt/opennms/deploy/
 ```
 
 #### Configure the plugin to be installed when OpenNMS starts:
 ```
-echo 'opennms-plugins-shellexecutor wait-for-kar=opennms-shellexecutor-plugin' | sudo tee /opt/opennms/etc/featuresBoot.d/shellexecutor.boot
+echo 'opennms-plugins-shellexecutor wait-for-kar=opennms-shellexecutor-plugin-opa-v2.0.1' | sudo tee /opt/opennms/etc/featuresBoot.d/shellexecutor.boot
 ```
 
 Access the [Karaf shell](https://opennms.discourse.group/t/karaf-cli-cheat-sheet/149) and install the feature manually to avoid having to restart:
@@ -127,7 +132,7 @@ This leverages the `!~` operator to mean "the alarm reduction key does not match
 #### Only Alarms That Can Auto-Resolve
 
 ```
-admin@opennms> property-set jexlFilter '"Servers" =~ alarm.node.categories and "Test" =~ alarm.node.categories and alarm.type.name == "PROBLEM"'
+admin@opennms> property-set jexlFilter '"Servers" =~ alarm.node.categories and "Test" =~ alarm.node.categories and alarm.type == "PROBLEM"'
 ```
 
 This limits to only alarms for certain categories of nodes that have a resolution. Some alarms have no "clearing" event, so they would stay present in Shell Executor forever unless manual action is taken, or certain special configuration is used within Shell Executor to expire the events.
@@ -175,7 +180,13 @@ The event contains details on the error that occurred. You could use it to trigg
 Build and install the plugin into your local Maven repository using:
 ```
 mvn clean install
-cp ./assembly/kar/target/opennms-shellexecutor-plugin.kar /opt/opennms/deploy/
+cp ./assembly/kar/target/opennms-shellexecutor-plugin-opa-v2.0.1.kar /opt/opennms/deploy/
+```
+
+The build compiles against OIA 2.0.1 by default. To build for a different OIA version, set `opennms.api.version`. The `.kar` file name contains this version:
+```
+mvn clean install -Dopennms.api.version=1.6.1
+cp ./assembly/kar/target/opennms-shellexecutor-plugin-opa-v1.6.1.kar /opt/opennms/deploy/
 ```
 
 From the OpenNMS Karaf shell:

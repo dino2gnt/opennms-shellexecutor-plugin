@@ -29,8 +29,6 @@
 package org.opennms.integrations.shellexecutor.shell;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import org.apache.commons.jexl3.JexlBuilder;
-import org.apache.commons.jexl3.JexlEngine;
 import org.apache.commons.jexl3.JexlExpression;
 import org.apache.karaf.shell.api.action.Action;
 import org.apache.karaf.shell.api.action.Argument;
@@ -40,6 +38,7 @@ import org.apache.karaf.shell.api.action.lifecycle.Reference;
 import org.apache.karaf.shell.api.action.lifecycle.Service;
 import org.opennms.integration.api.v1.dao.AlarmDao;
 import org.opennms.integration.api.v1.model.Alarm;
+import org.opennms.integrations.shellexecutor.JexlFilterEngine;
 import org.opennms.integrations.shellexecutor.ShellExecutor;
 
 import java.util.Map;
@@ -65,13 +64,20 @@ public class JEXLEval implements Action {
 
     @Override
     public Object execute() {
-        JexlEngine jexl = new JexlBuilder().create();
-        JexlExpression e = jexl.createExpression(expression);
+        final JexlExpression e;
+        try {
+            e = JexlFilterEngine.compile(expression);
+        } catch (JexlFilterEngine.FilterException ex) {
+            System.out.printf("Invalid expression: %s\n", ex.getMessage());
+            return null;
+        }
 
         int numAlarmsProcessed = 0;
         boolean didMatchAtLeastOneAlarm = false;
         boolean alarmIdMatched = false;
         int matchedAlarmCount = 0;
+        int failedAlarmCount = 0;
+        String firstFailure = null;
 
         if (toPayload && onlyCount) {
             System.out.println("Options '-p' and '-c' are mutually exclusive, ignoring '-p' ");
@@ -79,12 +85,26 @@ public class JEXLEval implements Action {
 
         for (Alarm alarm : alarmDao.getAlarms()) {
             numAlarmsProcessed++;
-            boolean didMatch = ShellExecutor.testAlarmAgainstExpression(e, alarm);
+            boolean didMatch = false;
+            String failure = null;
+            try {
+                didMatch = JexlFilterEngine.evaluate(e, alarm);
+            } catch (JexlFilterEngine.FilterException ex) {
+                failure = ex.getMessage();
+                failedAlarmCount++;
+                if (firstFailure == null) {
+                    firstFailure = String.format("alarm ID '%d': %s", alarm.getId(), failure);
+                }
+            }
 
             if (alarmId != null && alarm.getId().equals(alarmId)) {
                 System.out.printf("Alarm with ID '%d' has reduction key: '%s'\n", alarmId, alarm.getReductionKey());
                 alarmIdMatched = true;
-                System.out.printf("Expression evaluates: %s\n", didMatch);
+                if (failure != null) {
+                    System.out.printf("Expression failed to evaluate: %s\n", failure);
+                } else {
+                    System.out.printf("Expression evaluates: %s\n", didMatch);
+                }
             }
             if (didMatch) {
                 if (!onlyCount && alarmId == null) {
@@ -104,6 +124,10 @@ public class JEXLEval implements Action {
             }
         }
 
+        if (failedAlarmCount > 0) {
+            System.out.printf("\nExpression failed to evaluate for %d alarms (out of %d alarms.) First failure, %s\n",
+                    failedAlarmCount, numAlarmsProcessed, firstFailure);
+        }
         if (numAlarmsProcessed < 1) {
             System.out.println("\nNo alarms present.\n");
         } else if (!didMatchAtLeastOneAlarm) {

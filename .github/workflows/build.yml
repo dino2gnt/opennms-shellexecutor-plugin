@@ -2,35 +2,64 @@ name: OpenNMS shell-executor plugin
 run-name: Build OpenNMS shell-executor plugin
 on:
   push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 
-## Build and create the project on every push ...  this should be fiiiiine, right?
 jobs:
-  build:
+  # Runs on every push (any branch) and on version tags. Compiles and runs the tests against each
+  # targeted OpenNMS Integration API version.
+  test:
+    runs-on: ubuntu-latest
     strategy:
-      max-parallel: 1
+      fail-fast: false
+      matrix:
+        api-version: ['1.6.1', '2.0.1']
+    steps:
+      - uses: actions/checkout@v6
+      # Temurin JDK + the runner's preinstalled Apache Maven (with dependency caching).
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Add workspace to git safe.directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Run tests (API ${{ matrix.api-version }})
+        run: mvn -e -B --no-transfer-progress -Dopennms.api.version=${{ matrix.api-version }} test install
+
+  # Builds one kar per targeted OpenNMS Integration API version, after the tests pass. Every push keeps
+  # the kars as build artifacts. Only tag pushes matching v<major>.<minor>.<patch> publish a release.
+  build:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    strategy:
+      matrix:
+        api-version: ['1.6.1', '2.0.1']
     steps:
-      - name: Prepare env
-        run: |
-          sudo apt-get install -y openjdk-17-jdk maven
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
       - name: Add workspace to git safe.directory
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - name: Build it
-        run: |
-          mvn -DskipTests=true clean install
+      - name: Build it (API ${{ matrix.api-version }})
+        run: mvn -B --no-transfer-progress -DskipTests=true -Dopennms.api.version=${{ matrix.api-version }} clean install
       - name: Persist build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: opennms-shellexecutor-plugin.kar
-          path: ./assembly/kar/target/opennms-shellexecutor-plugin.kar
+          name: opennms-shellexecutor-plugin-opa-v${{ matrix.api-version }}.kar
+          path: ./assembly/kar/target/opennms-shellexecutor-plugin-opa-v${{ matrix.api-version }}.kar
       - name: Release ${{ github.ref_name }}
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           fail_on_unmatched_files: true
           files: |
-            ./assembly/kar/target/opennms-shellexecutor-plugin.kar
+            ./assembly/kar/target/opennms-shellexecutor-plugin-opa-v${{ matrix.api-version }}.kar

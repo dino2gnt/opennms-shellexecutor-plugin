@@ -35,6 +35,8 @@ import java.util.Objects;
 import java.util.concurrent.Delayed;
 import java.util.concurrent.TimeUnit;
 
+import org.opennms.integration.api.v1.model.Alarm;
+
 /**
  * Represents a ShellExec notification to be sent at some future time, if the underlying alarm has not yet been
  * resolved.
@@ -46,23 +48,31 @@ public class ShellExecutorTask implements Delayed {
     private final Instant fireAfter;
 
     /**
-     * The reductionKey for the underlying alarm.
+     * The alarm to notify about, kept so that a new configuration can be applied to it.
      */
-    private final String reductionKey;
+    private final Alarm alarm;
 
     /**
      * The ShellExec event to notify about.
      */
     private final Map<String, String> envAlarm;
 
-    public ShellExecutorTask(Instant fireAfter, String reductionKey, Map<String, String> envAlarm) {
+    public ShellExecutorTask(Instant fireAfter, Alarm alarm, Map<String, String> envAlarm) {
         this.fireAfter = fireAfter;
-        this.reductionKey = reductionKey;
+        this.alarm = alarm;
         this.envAlarm = envAlarm;
     }
 
+    public Instant getFireAfter() {
+        return fireAfter;
+    }
+
+    public Alarm getAlarm() {
+        return alarm;
+    }
+
     public String getReductionKey() {
-        return reductionKey;
+        return alarm.getReductionKey();
     }
 
     public Map<String, String> getEnvAlarm() {
@@ -89,20 +99,20 @@ public class ShellExecutorTask implements Delayed {
         if (o == null || getClass() != o.getClass()) return false;
         ShellExecutorTask that = (ShellExecutorTask) o;
         return Objects.equals(fireAfter, that.fireAfter) &&
-                Objects.equals(reductionKey, that.reductionKey) &&
+                Objects.equals(alarm, that.alarm) &&
                 Objects.equals(envAlarm, that.envAlarm);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(fireAfter, reductionKey, envAlarm);
+        return Objects.hash(fireAfter, alarm, envAlarm);
     }
 
     @Override
     public String toString() {
         return "ShellExecForwarderTask{" +
                 "fireAfter=" + fireAfter +
-                ", reductionKey='" + reductionKey + '\'' +
+                ", reductionKey='" + getReductionKey() + '\'' +
                 ", envAlarm=" + envAlarm +
                 '}';
     }
